@@ -13,7 +13,7 @@ document.addEventListener('DOMContentLoaded', () => {
         sortBy: 'name_asc'
     };
     let selectedForCompare = new Set(); // Store filament IDs
-    let compareChart = null;
+    let compareCharts = [];
 
     // DOM Elements
     const grid = document.getElementById('filamentGrid');
@@ -56,7 +56,7 @@ document.addEventListener('DOMContentLoaded', () => {
         initTheme();
         populateFilters();
         loadNotesFromStorage();
-        renderCards();
+        applyFilters();
         setupEventListeners();
     }
 
@@ -117,16 +117,18 @@ document.addEventListener('DOMContentLoaded', () => {
                     themeToggle.innerHTML = '<i class="fa-solid fa-sun"></i>';
                 }
                 
-                // Update chart colors if it exists
-                if (compareChart) {
+                // Update chart colors if they exist
+                if (compareCharts && compareCharts.length > 0) {
                     const isDark = currentTheme !== 'dark'; // It just toggled
                     const textColor = isDark ? '#e5e7eb' : '#4b5563';
                     const gridColor = isDark ? '#374151' : '#e5e7eb';
-                    compareChart.options.scales.r.angleLines.color = gridColor;
-                    compareChart.options.scales.r.grid.color = gridColor;
-                    compareChart.options.scales.r.pointLabels.color = textColor;
-                    compareChart.options.plugins.legend.labels.color = textColor;
-                    compareChart.update();
+                    compareCharts.forEach(chart => {
+                        chart.options.scales.r.angleLines.color = gridColor;
+                        chart.options.scales.r.grid.color = gridColor;
+                        chart.options.scales.r.pointLabels.color = textColor;
+                        chart.options.plugins.legend.labels.color = textColor;
+                        chart.update();
+                    });
                 }
             });
         }
@@ -175,7 +177,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 matchingFilaments.forEach(f => selectedForCompare.add(f.id));
                 
                 updateCompareBar();
-                renderCards(getFilteredFilaments()); // Refresh UI selection state
+                applyFilters(); // Refresh UI selection state and maintain sort
                 openCompareModal();
             }
         });
@@ -228,7 +230,7 @@ document.addEventListener('DOMContentLoaded', () => {
         clearCompareBtn.addEventListener('click', () => {
             selectedForCompare.clear();
             updateCompareBar();
-            renderCards(getFilteredFilaments());
+            applyFilters();
         });
 
         openCompareBtn.addEventListener('click', openCompareModal);
@@ -343,7 +345,7 @@ document.addEventListener('DOMContentLoaded', () => {
             selectedForCompare.add(filId);
         }
         updateCompareBar();
-        renderCards(getFilteredFilaments()); // refresh classes
+        applyFilters(); // refresh classes and maintain sort
     }
 
     // Rendering Cards
@@ -580,90 +582,111 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function renderCompareChart(fils) {
-        const ctx = document.getElementById('compareRadarChart');
         const container = document.getElementById('compareChartContainer');
-        
-        if (!ctx || !container) return;
+        if (!container) return;
 
         if (fils.length === 0) {
             container.style.display = 'none';
             return;
         }
 
-        container.style.display = 'flex';
+        container.style.display = 'grid';
 
-        if (compareChart) {
-            compareChart.destroy();
+        if (compareCharts && compareCharts.length > 0) {
+            compareCharts.forEach(c => c.destroy());
+            compareCharts = [];
         }
 
-        const labels = ['HDT (°C)', 'Tensile Strength (MPa)', 'Flexural Strength (MPa)', 'Elongation (%)', 'Izod Impact (kJ/m²)'];
-        
         const colors = [
-            'rgba(37, 99, 235, 0.5)',
-            'rgba(220, 38, 38, 0.5)',
-            'rgba(22, 163, 74, 0.5)',
-            'rgba(217, 119, 6, 0.5)',
-            'rgba(147, 51, 234, 0.5)',
-            'rgba(14, 116, 144, 0.5)'
+            'rgba(37, 99, 235, 0.5)', 'rgba(220, 38, 38, 0.5)', 'rgba(22, 163, 74, 0.5)',
+            'rgba(217, 119, 6, 0.5)', 'rgba(147, 51, 234, 0.5)', 'rgba(14, 116, 144, 0.5)'
         ];
         
         const borderColors = [
-            'rgb(37, 99, 235)',
-            'rgb(220, 38, 38)',
-            'rgb(22, 163, 74)',
-            'rgb(217, 119, 6)',
-            'rgb(147, 51, 234)',
-            'rgb(14, 116, 144)'
+            'rgb(37, 99, 235)', 'rgb(220, 38, 38)', 'rgb(22, 163, 74)',
+            'rgb(217, 119, 6)', 'rgb(147, 51, 234)', 'rgb(14, 116, 144)'
         ];
-
-        const datasets = fils.map((f, i) => {
-            return {
-                label: f.name,
-                data: [
-                    f.thermalProps?.heatDeflectionTemp || 0,
-                    f.mechanicalProps?.tensileStrength || 0,
-                    f.mechanicalProps?.flexuralStrength || 0,
-                    Math.min(f.mechanicalProps?.elongationAtBreak || 0, 100),
-                    f.mechanicalProps?.izodImpactStrength || 0
-                ],
-                backgroundColor: colors[i % colors.length],
-                borderColor: borderColors[i % borderColors.length],
-                pointBackgroundColor: borderColors[i % borderColors.length],
-                pointBorderColor: '#fff',
-                pointHoverBackgroundColor: '#fff',
-                pointHoverBorderColor: borderColors[i % borderColors.length]
-            };
-        });
 
         const isDarkMode = document.body.getAttribute('data-theme') === 'dark';
         const textColor = isDarkMode ? '#e5e7eb' : '#4b5563';
         const gridColor = isDarkMode ? '#374151' : '#e5e7eb';
 
-        compareChart = new Chart(ctx, {
-            type: 'radar',
-            data: {
-                labels: labels,
-                datasets: datasets
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                scales: {
-                    r: {
-                        angleLines: { color: gridColor },
-                        grid: { color: gridColor },
-                        pointLabels: { color: textColor, font: { size: 12 } },
-                        ticks: { display: false, maxTicksLimit: 5 }
-                    }
-                },
-                plugins: {
-                    legend: {
-                        position: 'bottom',
-                        labels: { color: textColor }
+        function createChart(ctxId, labels, dataExtractor) {
+            const ctx = document.getElementById(ctxId);
+            if (!ctx) return;
+
+            const datasets = fils.map((f, i) => {
+                return {
+                    label: f.name,
+                    data: dataExtractor(f),
+                    backgroundColor: colors[i % colors.length],
+                    borderColor: borderColors[i % borderColors.length],
+                    pointBackgroundColor: borderColors[i % borderColors.length],
+                    pointBorderColor: '#fff',
+                    pointHoverBackgroundColor: '#fff',
+                    pointHoverBorderColor: borderColors[i % borderColors.length]
+                };
+            });
+
+            const chart = new Chart(ctx, {
+                type: 'radar',
+                data: { labels, datasets },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            angleLines: { color: gridColor },
+                            grid: { color: gridColor },
+                            pointLabels: { color: textColor, font: { size: 10 } },
+                            ticks: { display: false, maxTicksLimit: 5 }
+                        }
+                    },
+                    plugins: {
+                        legend: { position: 'bottom', labels: { color: textColor, font: { size: 10 } } }
                     }
                 }
+            });
+            compareCharts.push(chart);
+        }
+
+        // 1. Mechanical
+        const mechLabels = ['HDT (°C)', 'Tensile (MPa)', 'Flexural (MPa)', 'Elongation (%)', 'Izod Impact'];
+        const mechExtract = (f) => [
+            f.thermalProps?.heatDeflectionTemp || 0,
+            f.mechanicalProps?.tensileStrength || 0,
+            f.mechanicalProps?.flexuralStrength || 0,
+            Math.min(f.mechanicalProps?.elongationAtBreak || 0, 100),
+            f.mechanicalProps?.izodImpactStrength || 0
+        ];
+        createChart('mechanicalChart', mechLabels, mechExtract);
+
+        // 2. Physical
+        const physLabels = ['Density (g/cm³)', 'Water Abs. (%)', 'Melt Flow (g/10m)'];
+        const physExtract = (f) => [
+            f.physicalProps?.density || 0,
+            f.physicalProps?.waterAbsorption || 0,
+            parseFloat(f.physicalProps?.meltFlowIndex) || 0
+        ];
+        createChart('physicalChart', physLabels, physExtract);
+
+        // 3. Print Settings
+        const printLabels = ['Print Temp (°C)', 'Bed Temp (°C)', 'Print Speed (mm/s)', 'Fan Speed (%)'];
+        const printExtract = (f) => {
+            const ptAvg = ((f.printSettings?.printTempMin || 0) + (f.printSettings?.printTempMax || 0)) / 2;
+            const btAvg = ((f.printSettings?.bedTempMin || 0) + (f.printSettings?.bedTempMax || 0)) / 2;
+            let psAvg = 0;
+            if (f.printSettings?.printSpeed) {
+                const parts = f.printSettings.printSpeed.toString().split('-');
+                if (parts.length === 2) {
+                    psAvg = (parseInt(parts[0]) + parseInt(parts[1])) / 2;
+                } else {
+                    psAvg = parseInt(parts[0]) || 0;
+                }
             }
-        });
+            return [ptAvg, btAvg, psAvg, f.printSettings?.fanSpeed || 0];
+        };
+        createChart('printSettingsChart', printLabels, printExtract);
     }
 
     function closeCompareModalFunc() {

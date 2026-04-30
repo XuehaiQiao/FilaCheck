@@ -181,8 +181,19 @@
                 <h2 class="modal-title">Filament Comparison</h2>
             </div>
             
-            <div class="chart-container" id="compareChartContainer" style="position: relative; height: 350px; width: 100%; margin-bottom: 2rem; display: none; align-items: center; justify-content: center;">
-                <canvas id="compareRadarChart"></canvas>
+            <div class="charts-grid" id="compareChartContainer" style="display: none; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+                <div style="position: relative; height: 300px;">
+                    <h4 style="text-align: center; margin-bottom: 0.5rem; font-size: 0.95rem; color: var(--text-primary);">Mechanical Properties</h4>
+                    <canvas id="mechanicalChart"></canvas>
+                </div>
+                <div style="position: relative; height: 300px;">
+                    <h4 style="text-align: center; margin-bottom: 0.5rem; font-size: 0.95rem; color: var(--text-primary);">Physical Properties</h4>
+                    <canvas id="physicalChart"></canvas>
+                </div>
+                <div style="position: relative; height: 300px;">
+                    <h4 style="text-align: center; margin-bottom: 0.5rem; font-size: 0.95rem; color: var(--text-primary);">Print Settings</h4>
+                    <canvas id="printSettingsChart"></canvas>
+                </div>
             </div>
 
             <div class="table-responsive" id="compareTableContainer">
