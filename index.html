@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Filament Properties Inspector</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Styles -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Top Navigation Bar -->
+    <nav class="top-nav">
+        <div class="nav-container">
+            <div class="nav-links">
+                <a href="#" class="active">Home</a>
+                <a href="#">About Us</a>
+                <a href="#">Wiki</a>
+                <a href="#">Community</a>
+            </div>
+            <div class="nav-user">
+                <button id="themeToggle" class="btn-text mr-3" title="Toggle Dark Mode" style="font-size: 1.1rem; border: none; background: transparent; cursor: pointer; color: var(--text-nav); opacity: 0.8; transition: var(--transition);">
+                    <i class="fa-solid fa-moon"></i>
+                </button>
+                <a href="#"><i class="fa-solid fa-user"></i> Login</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="app-container">
+        <!-- Header Section -->
+        <header class="app-header">
+            <div class="header-content">
+                <div class="logo">
+                    <i class="fa-solid fa-cubes"></i>
+                    <h1>Filament<span>Inspector</span></h1>
+                </div>
+                <p class="subtitle">Comprehensive 3D Print Material Data & Comparison</p>
+            </div>
+            
+            <div class="header-controls" style="display: flex; gap: 1rem; align-items: center; width: 100%; max-width: 550px;">
+                <div class="search-bar" style="flex: 1; max-width: none;">
+                    <i class="fa-solid fa-search"></i>
+                    <input type="text" id="searchInput" placeholder="Search filaments by name, type, or brand...">
+                </div>
+                <div class="sort-control">
+                    <select id="sortSelect" style="padding: 0.625rem 1rem; border-radius: var(--radius-md); border: 1px solid var(--border-color); background-color: var(--bg-secondary); color: var(--text-primary); font-family: inherit; font-size: 0.95rem; cursor: pointer; box-shadow: var(--shadow-sm); outline: none; transition: var(--transition);">
+                        <option value="name_asc">Name (A-Z)</option>
+                        <option value="name_desc">Name (Z-A)</option>
+                        <option value="tensile_desc">Highest Tensile Strength</option>
+                        <option value="hdt_desc">Highest HDT</option>
+                        <option value="price_asc">Lowest Price</option>
+                        <option value="price_desc">Highest Price</option>
+                    </select>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-layout">
+            <!-- Filters Sidebar -->
+            <aside class="filters-panel glass-panel">
+                <div class="filters-header">
+                    <h2><i class="fa-solid fa-filter"></i> Filters</h2>
+                    <button id="resetFilters" class="btn-text">Reset All</button>
+                </div>
+                
+                <div class="filter-group">
+                    <label>Brand</label>
+                    <div class="checkbox-list" id="brandFilters">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <div class="filter-group">
+                    <label>Material Type</label>
+                    <div class="checkbox-list" id="typeFilters">
+                        <!-- Populated by JS -->
+                    </div>
+                    <button id="autoCompareBtn" class="btn-secondary btn-small mt-2" style="display: none; width: 100%;">
+                        <i class="fa-solid fa-code-compare"></i> Compare Brands
+                    </button>
+                </div>
+
+                <div class="filter-group">
+                    <label>Min Bed Temperature</label>
+                    <div class="checkbox-list" id="bedTempFilters">
+                        <label class="radio-item">
+                            <input type="radio" name="bedTempRange" value="all" checked> All
+                        </label>
+                        <label class="radio-item">
+                            <input type="radio" name="bedTempRange" value="low"> < 80°C
+                        </label>
+                        <label class="radio-item">
+                            <input type="radio" name="bedTempRange" value="medium"> 80-100°C
+                        </label>
+                        <label class="radio-item">
+                            <input type="radio" name="bedTempRange" value="high"> > 100°C
+                        </label>
+                    </div>
+                </div>
+
+                <div class="filter-group">
+                    <label>Heat Deflection Temp. (Min °C)</label>
+                    <div class="slider-container">
+                        <input type="range" id="hdtFilter" min="40" max="150" value="40" class="slider">
+                        <div class="slider-val">Min: <span id="hdtFilterVal">40</span>°C</div>
+                    </div>
+                </div>
+
+                <div class="filter-group">
+                    <label>Tensile Strength (Min MPa)</label>
+                    <div class="slider-container">
+                        <input type="range" id="tensileFilter" min="20" max="120" value="20" class="slider">
+                        <div class="slider-val">Min: <span id="tensileFilterVal">20</span> MPa</div>
+                    </div>
+                </div>
+
+                <div class="filter-group">
+                    <label>Flexural Strength (Min MPa)</label>
+                    <div class="slider-container">
+                        <input type="range" id="flexuralFilter" min="0" max="150" value="0" class="slider">
+                        <div class="slider-val">Min: <span id="flexuralFilterVal">0</span> MPa</div>
+                    </div>
+                </div>
+
+                <div class="filter-group">
+                    <label>Max Price ($ / kg)</label>
+                    <div class="slider-container">
+                        <input type="range" id="priceFilter" min="10" max="100" value="100" class="slider">
+                        <div class="slider-val">Max: $<span id="priceFilterVal">100</span></div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Grid Area -->
+            <section class="results-area">
+                <div class="results-header">
+                    <h3 id="resultsCount">Loading filaments...</h3>
+                </div>
+                <div class="filament-grid" id="filamentGrid">
+                    <!-- Cards Populated by JS -->
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Floating Comparison Bar -->
+    <div class="compare-bar" id="compareBar">
+        <div class="compare-bar-content">
+            <span id="compareCountText">0 filaments selected for comparison</span>
+            <div class="compare-bar-actions">
+                <button class="btn-text" id="clearCompareBtn">Clear</button>
+                <button class="btn-primary" id="openCompareBtn"><i class="fa-solid fa-code-compare"></i> Compare Now</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Details Modal -->
+    <div class="modal-overlay" id="detailsModal">
+        <div class="modal-content glass-panel">
+            <button class="modal-close" id="closeModal"><i class="fa-solid fa-xmark"></i></button>
+            <div id="modalBody">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Comparison Modal -->
+    <div class="modal-overlay" id="compareModalOverlay">
+        <div class="modal-content glass-panel compare-modal-content">
+            <button class="modal-close" id="closeCompareModal"><i class="fa-solid fa-xmark"></i></button>
+            <div class="modal-header-info">
+                <h2 class="modal-title">Filament Comparison</h2>
+            </div>
+            
+            <div class="chart-container" id="compareChartContainer" style="position: relative; height: 350px; width: 100%; margin-bottom: 2rem; display: none; align-items: center; justify-content: center;">
+                <canvas id="compareRadarChart"></canvas>
+            </div>
+
+            <div class="table-responsive" id="compareTableContainer">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="data.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
